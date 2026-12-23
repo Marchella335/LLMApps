@@ -1,4 +1,4 @@
-
+```php
 @extends('adminlte::page')
 
 @section('title', 'AI Chat')
@@ -10,18 +10,42 @@
     <div class="col-md-4 col-lg-3">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">AI Chat</h3>
+                <h3 class="card-title">
+                    <i class="bi bi-chat-dots"></i> AI Chat
+                </h3>
             </div>
 
             <div class="card-body">
 
-                <!-- Tombol Chat Baru -->
+                <!-- Chat Baru -->
                 <form action="{{ route('chat.sessions.store') }}" method="POST">
                     @csrf
+
+                    <div class="form-group">
+                        <label for="new_persona">Pilih Persona AI</label>
+
+                        <select name="ai_persona_id"
+                                id="new_persona"
+                                class="form-control">
+
+                            <option value="">Gunakan pengaturan default</option>
+
+                            @foreach ($personas as $persona)
+                                <option value="{{ $persona->id }}">
+                                    {{ $persona->name }}
+                                    {{ $persona->is_default ? '(Default)' : '' }}
+                                </option>
+                            @endforeach
+
+                        </select>
+                    </div>
+
                     <button type="submit" class="btn btn-success btn-block mb-3">
-                        <i class="bi bi-plus"></i> Chat Baru
+                        <i class="bi bi-plus-circle"></i> Chat Baru
                     </button>
                 </form>
+
+                <hr>
 
                 <!-- Daftar sesi -->
                 @if ($chatSessions->count() > 0)
@@ -33,6 +57,7 @@
                     @foreach ($chatSessions as $session)
                         <div class="card mb-2">
                             <div class="card-body p-2">
+
                                 <div class="d-flex justify-content-between align-items-center">
 
                                     <a href="{{ route('chat.index', ['session' => $session->id]) }}"
@@ -53,14 +78,24 @@
                                     </form>
 
                                 </div>
+
+                                @if ($session->persona)
+                                    <small class="text-muted">
+                                        <i class="bi bi-robot"></i>
+                                        {{ $session->persona->name }}
+                                    </small>
+                                @endif
+
                             </div>
                         </div>
                     @endforeach
 
                 @else
+
                     <div class="alert alert-info">
                         Belum ada sesi chat. Silakan buat chat baru.
                     </div>
+
                 @endif
 
             </div>
@@ -73,6 +108,7 @@
 
             <div class="card-header">
                 <h3 class="card-title">
+                    <i class="bi bi-chat-square-text"></i>
                     Chat Session:
                     {{ $activeSession ? $activeSession->title : 'Belum ada sesi' }}
                 </h3>
@@ -80,9 +116,9 @@
 
             <div class="card-body">
 
-                <!-- Pilihan Model AI -->
+                <!-- Daftar model selalu ditampilkan -->
                 <div class="form-group">
-                    <label for="model">Model AI:</label>
+                    <label for="model">Model AI Tersedia:</label>
 
                     <select id="model" class="form-control">
                         @forelse ($models as $model)
@@ -91,12 +127,126 @@
                                 {{ $model }}
                             </option>
                         @empty
-                            <option value="">Tidak ada model Ollama tersedia</option>
+                            <option value="">
+                                Tidak ada model Ollama tersedia
+                            </option>
                         @endforelse
                     </select>
                 </div>
 
                 @if ($activeSession)
+
+                    <!-- Informasi Persona -->
+                    <div class="alert alert-info">
+                        <strong>
+                            <i class="bi bi-robot"></i> Persona:
+                        </strong>
+
+                        {{ $activeSession->persona->name ?? 'Default / Tanpa Persona' }}
+                    </div>
+
+                    <!-- Pengaturan AI -->
+                    <div class="card card-outline card-secondary mb-3">
+
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="bi bi-gear"></i>
+                                Pengaturan AI
+                            </h3>
+                        </div>
+
+                        <form action="{{ route('chat.sessions.update', $activeSession) }}"
+                              method="POST">
+
+                            @csrf
+                            @method('PATCH')
+
+                            <div class="card-body">
+
+                                <div class="form-group">
+                                    <label for="system_prompt">System Prompt</label>
+
+                                    <textarea name="system_prompt"
+                                              id="system_prompt"
+                                              class="form-control"
+                                              rows="3"
+                                              maxlength="5000"
+                                              placeholder="Atur instruksi atau karakter AI...">{{ old('system_prompt', $activeSession->system_prompt) }}</textarea>
+                                </div>
+
+                                <div class="form-row">
+
+                                    <div class="form-group col-md-6">
+                                        <label for="temperature">Temperature (0–2)</label>
+
+                                        <input type="number"
+                                               name="temperature"
+                                               id="temperature"
+                                               class="form-control"
+                                               min="0"
+                                               max="2"
+                                               step="0.1"
+                                               value="{{ old('temperature', $activeSession->temperature ?? 0.7) }}"
+                                               required>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="top_p">Top P (0–1)</label>
+
+                                        <input type="number"
+                                               name="top_p"
+                                               id="top_p"
+                                               class="form-control"
+                                               min="0"
+                                               max="1"
+                                               step="0.1"
+                                               value="{{ old('top_p', $activeSession->top_p ?? 0.9) }}"
+                                               required>
+                                    </div>
+
+                                </div>
+
+                                <div class="form-row">
+
+                                    <div class="form-group col-md-6">
+                                        <label for="num_ctx">Num Context</label>
+
+                                        <input type="number"
+                                               name="num_ctx"
+                                               id="num_ctx"
+                                               class="form-control"
+                                               min="512"
+                                               max="32768"
+                                               step="1"
+                                               value="{{ old('num_ctx', $activeSession->num_ctx ?? 4096) }}"
+                                               required>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="max_tokens">Max Tokens</label>
+
+                                        <input type="number"
+                                               name="max_tokens"
+                                               id="max_tokens"
+                                               class="form-control"
+                                               min="1"
+                                               value="{{ old('max_tokens', $activeSession->max_tokens) }}"
+                                               placeholder="Kosongkan untuk default">
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="card-footer">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save"></i>
+                                    Simpan Pengaturan
+                                </button>
+                            </div>
+
+                        </form>
+                    </div>
 
                     <!-- Riwayat percakapan -->
                     <div id="chat-messages"
@@ -104,6 +254,7 @@
                          style="height: 400px; overflow-y: auto;">
 
                         @foreach ($activeSession->chatMessages as $message)
+
                             <div class="mb-3">
 
                                 <strong>
@@ -116,6 +267,7 @@
                                 </div>
 
                             </div>
+
                         @endforeach
 
                     </div>
@@ -173,14 +325,13 @@
     const chatMessages = document.getElementById('chat-messages');
     const modelSelect = document.getElementById('model');
 
-    // Mengambil URL dan CSRF token dari atribut form
     const chatUrl = chatForm.dataset.chatUrl;
     const csrfToken = chatForm.dataset.csrfToken;
 
-    // Otomatis scroll ke pesan terakhir
+    // Scroll otomatis ke pesan terakhir
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
-    // Proses mengirim pesan
+    // Proses pengiriman pesan
     chatForm.addEventListener('submit', async function(event) {
 
         event.preventDefault();
@@ -194,9 +345,9 @@
             return;
         }
 
-        // Nonaktifkan tombol selama AI memproses
         sendButton.disabled = true;
-        sendButton.innerHTML = '<i class="bi bi-hourglass-split"></i> Memproses...';
+        sendButton.innerHTML =
+            '<i class="bi bi-hourglass-split"></i> Memproses...';
 
         try {
 
@@ -224,7 +375,7 @@
                 );
             }
 
-            // Menampilkan pesan pengguna
+            // Pesan pengguna
             const userDiv = document.createElement('div');
             userDiv.className = 'mb-3';
 
@@ -237,7 +388,7 @@
 
             userDiv.append(userTitle, userContent);
 
-            // Menampilkan jawaban AI
+            // Jawaban AI
             const aiDiv = document.createElement('div');
             aiDiv.className = 'mb-3';
 
@@ -250,15 +401,14 @@
 
             aiDiv.append(aiTitle, aiContent);
 
-            // Masukkan pesan ke area percakapan
+            // Tampilkan pesan
             chatMessages.append(userDiv, aiDiv);
 
             chatMessages.scrollTop = chatMessages.scrollHeight;
 
-            // Kosongkan input pesan
             messageInput.value = '';
 
-            // Perbarui halaman jika judul sesi berubah
+            // Perbarui judul sesi jika berubah
             if (data.session_title) {
                 window.location.reload();
             }
@@ -271,7 +421,8 @@
         } finally {
 
             sendButton.disabled = false;
-            sendButton.innerHTML = '<i class="bi bi-send"></i> Kirim';
+            sendButton.innerHTML =
+                '<i class="bi bi-send"></i> Kirim';
 
         }
 
@@ -282,3 +433,4 @@
 @endif
 
 @endsection
+```

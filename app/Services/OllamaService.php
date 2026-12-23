@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services;
 
 use GuzzleHttp\Client;
@@ -51,7 +52,8 @@ class OllamaService
     public function chat(
         string $model,
         array $messages,
-        array $options = []
+        array $options = [],
+        string|array|null $format = null
     ): string {
         try {
             // Menghapus parameter yang bernilai null.
@@ -69,6 +71,11 @@ class OllamaService
             // Mengirim options hanya jika tersedia.
             if (!empty($filteredOptions)) {
                 $payload['options'] = $filteredOptions;
+            }
+
+            // Mengirim format JSON atau JSON Schema.
+            if ($format !== null) {
+                $payload['format'] = $format;
             }
 
             $response = $this->client->post('api/chat', [

@@ -1,0 +1,9 @@
+
+DOKUMEN KEBIJAKAN INTERNAL BANK
+Judul: Ketentuan Limit Transfer Harian
+Status: Dokumen simulasi untuk pengujian aplikasi
+
+Ketentuan:
+Limit transfer harian nasabah berdasarkan dokumen simulasi ini adalah Rp50.000.000 per nasabah.
+
+Informasi ini hanya digunakan sebagai data pengujian aplikasi. Untuk penerapan nyata, gunakan dokumen kebijakan resmi bank yang telah disetujui.

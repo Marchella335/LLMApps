@@ -349,6 +349,13 @@ return [
             'route' => 'chat.index',
             'icon' => 'bi bi-chat-dots',
         ],
+
+        [
+            'text' => 'Persona / Agent',
+            'route' => 'personas.index',
+            'icon' => 'bi bi-robot',
+        ],
+        
         [
             'header' => 'ACCOUNT SETTINGS',
         ],

@@ -15,7 +15,24 @@ class ChatSession extends Model
         'user_id',
         'title',
         'model',
+        'ai_persona_id',
+        'system_prompt',
+        'temperature',
+        'top_p',
+        'num_ctx',
+        'max_tokens',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'ai_persona_id' => 'integer',
+            'temperature' => 'float',
+            'top_p' => 'float',
+            'num_ctx' => 'integer',
+            'max_tokens' => 'integer',
+        ];
+    }
 
     public function user(): BelongsTo
     {
@@ -25,5 +42,10 @@ class ChatSession extends Model
     public function chatMessages(): HasMany
     {
         return $this->hasMany(ChatMessage::class);
+    }
+
+    public function persona(): BelongsTo
+    {
+        return $this->belongsTo(AiPersona::class, 'ai_persona_id');
     }
 }

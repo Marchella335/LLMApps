@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\PersonaController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,6 +25,8 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+
+    // AI Chat
     Route::get('/chat', [ChatController::class, 'index'])
         ->name('chat.index');
 
@@ -35,6 +38,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/chat/sessions/{chatSession}/messages', [ChatController::class, 'storeMessages'])
         ->name('chat.messages.store');
+
+    // Update konfigurasi sesi chat
+    Route::patch('/chat/sessions/{chatSession}', [ChatController::class, 'updateSession'])
+        ->name('chat.sessions.update');
+
+    // AI Persona
+    Route::resource('personas', PersonaController::class)
+        ->except(['show']);
 });
 
 require __DIR__.'/auth.php';

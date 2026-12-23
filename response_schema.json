@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "jawaban": {
+      "type": "string"
+    },
+    "sumber_ditemukan": {
+      "type": "boolean"
+    },
+    "tingkat_keyakinan": {
+      "type": "string",
+      "enum": ["tinggi", "sedang", "rendah"]
+    }
+  },
+  "required": [
+    "jawaban",
+    "sumber_ditemukan",
+    "tingkat_keyakinan"
+  ],
+  "additionalProperties": false
+}
