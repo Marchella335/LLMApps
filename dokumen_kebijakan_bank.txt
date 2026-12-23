@@ -1,4 +1,3 @@
-
 DOKUMEN KEBIJAKAN INTERNAL BANK
 Judul: Ketentuan Limit Transfer Harian
 Status: Dokumen simulasi untuk pengujian aplikasi

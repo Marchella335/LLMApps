@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\AiPersona;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Response;
 use Tests\TestCase;
@@ -209,6 +208,14 @@ class PersonaTest extends TestCase
 
         $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
         $response->assertJsonValidationErrors('temperature');
+
+        file_put_contents(
+            base_path('bukti_422.json'),
+            json_encode(
+                $response->json(),
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+            )
+        );
 
         $this->assertDatabaseCount('ai_personas', 0);
     }

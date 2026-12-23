@@ -1,0 +1,40 @@
+[
+    {
+        "persona": "Asisten Rekrutmen",
+        "http_status": 422,
+        "request": {
+            "temperature": 2.5,
+            "top_p": 1.2
+        },
+        "response": {
+            "message": "The temperature field must be between 0 and 2. (and 1 more error)",
+            "errors": {
+                "temperature": [
+                    "The temperature field must be between 0 and 2."
+                ],
+                "top_p": [
+                    "The top p field must be between 0 and 1."
+                ]
+            }
+        }
+    },
+    {
+        "persona": "Asisten Payroll",
+        "http_status": 422,
+        "request": {
+            "temperature": 2.5,
+            "top_p": 1.2
+        },
+        "response": {
+            "message": "The temperature field must be between 0 and 2. (and 1 more error)",
+            "errors": {
+                "temperature": [
+                    "The temperature field must be between 0 and 2."
+                ],
+                "top_p": [
+                    "The top p field must be between 0 and 1."
+                ]
+            }
+        }
+    }
+]

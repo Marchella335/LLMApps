@@ -6,12 +6,6 @@ return [
     |--------------------------------------------------------------------------
     | Third Party Services
     |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
     */
 
     'postmark' => [
@@ -36,9 +30,14 @@ return [
     ],
 
     'ollama' => [
-    'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),
-    'default_model' => env('OLLAMA_DEFAULT_MODEL', 'llama3.2:3b'),
-    'timeout' => (int) env('OLLAMA_TIMEOUT', 120),
-],
+        'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),
+        'default_model' => env('OLLAMA_DEFAULT_MODEL', 'llama3.2:3b'),
+        'bank_model' => env('OLLAMA_BANK_MODEL'),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 120),
+        'system_prompt_file' => env('OLLAMA_SYSTEM_PROMPT_FILE'),
+        'document_file' => env('OLLAMA_DOCUMENT_FILE'),
+        'schema_file' => env('OLLAMA_SCHEMA_FILE'),
+        'bank_persona_name' => env('OLLAMA_BANK_PERSONA_NAME'),
+    ],
 
 ];

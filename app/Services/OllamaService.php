@@ -12,15 +12,17 @@ class OllamaService
 
     public function __construct()
     {
-        $baseUrl = rtrim(
-            config('services.ollama.base_url', 'http://127.0.0.1:11434'),
-            '/'
-        );
-
+        $baseUrl = config('services.ollama.base_url');
         $timeout = (int) config('services.ollama.timeout', 120);
 
+        if (!$baseUrl) {
+            throw new RuntimeException(
+                'OLLAMA_BASE_URL belum dikonfigurasi di file .env.'
+            );
+        }
+
         $this->client = new Client([
-            'base_uri' => $baseUrl . '/',
+            'base_uri' => rtrim($baseUrl, '/') . '/',
             'connect_timeout' => 10,
             'timeout' => $timeout,
         ]);
@@ -40,6 +42,7 @@ class OllamaService
                 fn ($model) => $model['name'],
                 $data['models'] ?? []
             );
+
         } catch (GuzzleException $e) {
             throw new RuntimeException(
                 'Gagal mengambil daftar model Ollama: ' . $e->getMessage(),
@@ -56,7 +59,6 @@ class OllamaService
         string|array|null $format = null
     ): string {
         try {
-            // Menghapus parameter yang bernilai null.
             $filteredOptions = array_filter(
                 $options,
                 fn ($value) => $value !== null
@@ -68,12 +70,10 @@ class OllamaService
                 'stream' => false,
             ];
 
-            // Mengirim options hanya jika tersedia.
             if (!empty($filteredOptions)) {
                 $payload['options'] = $filteredOptions;
             }
 
-            // Mengirim format JSON atau JSON Schema.
             if ($format !== null) {
                 $payload['format'] = $format;
             }

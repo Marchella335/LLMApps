@@ -97,13 +97,20 @@ class ChatController extends Controller
             $model = $models[0];
         }
 
-        // Khusus persona Asisten Teller Bank.
-        if ($persona?->name === 'Asisten Teller Bank') {
-            $model = 'qwen2.5-coder:7b';
+        $bankPersonaName = config('services.ollama.bank_persona_name');
+
+        if ($persona?->name === $bankPersonaName) {
+            $model = config('services.ollama.bank_model');
+
+            if (!$model) {
+                return back()->withErrors([
+                    'model' => 'Model Asisten Teller Bank belum dikonfigurasi.',
+                ]);
+            }
 
             if (!empty($models) && !in_array($model, $models, true)) {
                 return back()->withErrors([
-                    'model' => 'Model qwen2.5-coder:7b belum tersedia di Ollama.',
+                    'model' => 'Model Asisten Teller Bank belum tersedia di Ollama.',
                 ]);
             }
         }
@@ -114,7 +121,7 @@ class ChatController extends Controller
             'model' => $model,
             'ai_persona_id' => $persona?->id,
             'system_prompt' => $persona?->system_prompt,
-            'temperature' => $persona?->name === 'Asisten Teller Bank'
+            'temperature' => $persona?->name === $bankPersonaName
                 ? 0.0
                 : $persona?->temperature,
             'top_p' => $persona?->top_p,
@@ -122,7 +129,6 @@ class ChatController extends Controller
             'max_tokens' => $persona?->max_tokens,
         ]);
 
-        // Redirect tanpa parameter session agar sesuai pengujian.
         return redirect()->route('chat.index');
     }
 
@@ -141,9 +147,10 @@ class ChatController extends Controller
 
         $chatSession->loadMissing('persona');
 
-        // Persona Teller harus tetap memakai konfigurasi khusus.
-        if ($chatSession->persona?->name === 'Asisten Teller Bank') {
-            $validated['model'] = 'qwen2.5-coder:7b';
+        $bankPersonaName = config('services.ollama.bank_persona_name');
+
+        if ($chatSession->persona?->name === $bankPersonaName) {
+            $validated['model'] = config('services.ollama.bank_model');
             $validated['temperature'] = 0.0;
         }
 
@@ -174,18 +181,20 @@ class ChatController extends Controller
 
         $chatSession->loadMissing('persona');
 
+        $bankPersonaName = config('services.ollama.bank_persona_name');
+
         $isBankAssistant =
-            $chatSession->persona?->name === 'Asisten Teller Bank';
+            $chatSession->persona?->name === $bankPersonaName;
 
         $model = $validated['model'] ?? $chatSession->model;
 
         if ($isBankAssistant) {
-            $model = 'qwen2.5-coder:7b';
+            $model = config('services.ollama.bank_model');
         }
 
         if (!$model) {
             return response()->json([
-                'error' => 'Model AI belum dipilih.',
+                'error' => 'Model AI belum dikonfigurasi.',
             ], 422);
         }
 
@@ -198,14 +207,30 @@ class ChatController extends Controller
                 ->orderBy('id')
                 ->get();
 
-            // System prompt dari Persona.
             $systemPrompt = $chatSession->system_prompt ?? '';
 
-            // Dokumen sumber hanya dimasukkan untuk Asisten Teller Bank.
             if ($isBankAssistant) {
-                $documentPath = base_path('dokumen_kebijakan_bank.txt');
+                $promptFile = config('services.ollama.system_prompt_file');
+                $promptPath = base_path($promptFile);
 
-                if (!file_exists($documentPath)) {
+                if (!$promptFile || !file_exists($promptPath)) {
+                    return response()->json([
+                        'error' => 'File system prompt tidak ditemukan.',
+                    ], 500);
+                }
+
+                $systemPrompt = file_get_contents($promptPath);
+
+                if ($systemPrompt === false || trim($systemPrompt) === '') {
+                    return response()->json([
+                        'error' => 'File system prompt kosong atau tidak dapat dibaca.',
+                    ], 500);
+                }
+
+                $documentFile = config('services.ollama.document_file');
+                $documentPath = base_path($documentFile);
+
+                if (!$documentFile || !file_exists($documentPath)) {
                     return response()->json([
                         'error' => 'Dokumen kebijakan bank tidak ditemukan.',
                     ], 500);
@@ -222,11 +247,9 @@ class ChatController extends Controller
                     ], 500);
                 }
 
-                $systemPrompt .= "\n\n";
-                $systemPrompt .= "DOKUMEN SUMBER UNTUK MENJAWAB PERTANYAAN:\n";
+                $systemPrompt .= "\n\nDOKUMEN SUMBER UNTUK MENJAWAB PERTANYAAN:\n";
                 $systemPrompt .= $documentContent;
 
-                // Instruksi tambahan agar model hanya menjawab JSON.
                 $systemPrompt .= "\n\n";
                 $systemPrompt .= "WAJIB: Keluarkan tepat satu objek JSON ";
                 $systemPrompt .= "sesuai JSON Schema yang diberikan. ";
@@ -242,7 +265,6 @@ class ChatController extends Controller
                 ];
             }
 
-            // Masukkan seluruh riwayat percakapan.
             foreach ($previousMessages as $message) {
                 $history[] = [
                     'role' => $message->role,
@@ -250,13 +272,11 @@ class ChatController extends Controller
                 ];
             }
 
-            // Masukkan pertanyaan terbaru.
             $history[] = [
                 'role' => 'user',
                 'content' => $userContent,
             ];
 
-            // Parameter model.
             $options = [
                 'temperature' => $chatSession->temperature,
                 'top_p' => $chatSession->top_p,
@@ -269,10 +289,10 @@ class ChatController extends Controller
             if ($isBankAssistant) {
                 $options['temperature'] = 0.0;
 
-                // Baca JSON Schema dari file proyek.
-                $schemaPath = base_path('response_schema.json');
+                $schemaFile = config('services.ollama.schema_file');
+                $schemaPath = base_path($schemaFile);
 
-                if (!file_exists($schemaPath)) {
+                if (!$schemaFile || !file_exists($schemaPath)) {
                     return response()->json([
                         'error' => 'File JSON Schema tidak ditemukan.',
                     ], 500);
@@ -298,7 +318,6 @@ class ChatController extends Controller
                 }
             }
 
-            // Kirim riwayat dan konfigurasi ke Ollama.
             $assistantContent = $this->ollamaService->chat(
                 $model,
                 $history,
@@ -306,7 +325,6 @@ class ChatController extends Controller
                 $responseFormat
             );
 
-            // Pastikan respons Asisten Teller sesuai skema JSON.
             if ($isBankAssistant) {
                 $json = json_decode($assistantContent, true);
 
@@ -333,24 +351,20 @@ class ChatController extends Controller
                 }
             }
 
-            // Simpan pertanyaan pengguna.
             $chatSession->chatMessages()->create([
                 'role' => 'user',
                 'content' => $userContent,
             ]);
 
-            // Simpan jawaban AI.
             $chatSession->chatMessages()->create([
                 'role' => 'assistant',
                 'content' => $assistantContent,
             ]);
 
-            // Simpan model yang benar-benar digunakan.
             $chatSession->update([
                 'model' => $model,
             ]);
 
-            // Buat judul dari pesan pertama.
             if (
                 $chatSession->title === 'New Chat' &&
                 $previousMessages->isEmpty()
